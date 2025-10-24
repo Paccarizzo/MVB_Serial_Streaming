@@ -339,21 +339,24 @@ class SerialTerminalApp(tk.Tk):
         self.output.configure(state=tk.DISABLED)
 
     def _update_table(self):
-        # Keep table at max 200 rows
-        if len(self.parsed_rows) > 200:
-            self.parsed_rows = self.parsed_rows[-200:]
+        # Keep table at max 40 rows
+        if len(self.parsed_rows) > 40:
+            self.parsed_rows = self.parsed_rows[-40:]
         self.sheet.set_sheet_data(self.parsed_rows)
         self.sheet.set_all_cell_sizes_to_text()
         self.sheet.refresh()
 
-        if len(self.converted_rows) > 200:
-            self.converted_rows = self.converted_rows[-200:]
-        self.sheet_converted.headers(list(zip(*self.converted_rows))[1][-1])
-        self.sheet_converted.row_index(list(zip(*self.converted_rows))[0])
-        data = list(zip(*self.converted_rows))[2]
-        #transposed = list(map(list, zip(*data)))
-        self.sheet_converted.set_sheet_data(data)
-        self.sheet_converted.set_all_cell_sizes_to_text()
+        if len(self.converted_rows) > 40:
+            self.converted_rows = self.converted_rows[-40:]
+    
+        timestamps, headers_list, values_list = zip(*self.converted_rows)
+        if hasattr(self.sheet_converted, "data") and self.sheet_converted.data:
+            self.sheet_converted.set_all_cell_sizes_to_text()
+            self.sheet_converted.headers(*headers_list)
+
+        self.sheet_converted.row_index(timestamps)
+        self.sheet_converted.set_sheet_data(values_list)
+        
         self.sheet_converted.refresh()
 
     # ===================== Serial lifecycle =====================
@@ -615,4 +618,13 @@ if __name__ == "__main__":
     except Exception:
         pass
     app = SerialTerminalApp()
+
+    testing = False
+    if testing:
+        app.converted_rows = [["2007-12-24T18:21Z", ["header 1", "header 2","header 3000000000000000000000000"], [5252, True,"some data"]]]
+        app._update_table()
+        time.sleep(1)
+        app.converted_rows = [["2007-12-24T18:21Z", ["header 1", "header 2","header 3000000000000000000000000"], [5252, True,"some data"]], ["2007-12-24T18:24Z", ["he5761", "hea657r 2","hea5670000000000"], [52752, True,"some65765 data"]]]
+        app._update_table()
+
     app.mainloop()
