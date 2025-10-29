@@ -16,6 +16,7 @@ import tksheet
 
 import log_reader_packet
 import instruction_reader_monkey
+import conversions
 
 
 class SerialTerminalApp(tk.Tk):
@@ -349,14 +350,15 @@ class SerialTerminalApp(tk.Tk):
         if len(self.converted_rows) > 40:
             self.converted_rows = self.converted_rows[-40:]
     
-        timestamps, headers_list, values_list = zip(*self.converted_rows)
+        #timestamps, headers_list, values_list = zip(*self.converted_rows)
 
         if hasattr(self.sheet_converted, "data") and not self.sheet_converted.data:
             self.sheet_converted.set_all_cell_sizes_to_text()
-            self.sheet_converted.headers(*headers_list)
+            port = 2502
+            self.sheet_converted.headers(list(zip(*self.spec_dict[port]))[0])
+            self.sheet_converted.set_all_cell_sizes_to_text()
 
-        self.sheet_converted.row_index(timestamps)
-        self.sheet_converted.set_sheet_data(values_list)
+        self.sheet_converted.set_sheet_data(self.converted_rows)
         
         self.sheet_converted.refresh()
 
@@ -476,6 +478,8 @@ class SerialTerminalApp(tk.Tk):
             status = parsed.get("status", "")
             values = parsed.get("values_hex","")
 
+            self.parsed_rows.append([ts_iso, port, fresh, values, status])
+
             def hex_tokens_to_bitarray(tokens: list[str]) -> bitarray:
                 bits = bitarray(endian='big')
                 for tok in tokens:
@@ -483,6 +487,7 @@ class SerialTerminalApp(tk.Tk):
                         tok = tok[2:]
                     bits.frombytes(bytes([int(tok, 16)]))
                 return bits
+            
             def extract_values(bits, specs, port):
                 if port not in specs:
                     return [port], [bits]
@@ -496,19 +501,20 @@ class SerialTerminalApp(tk.Tk):
                         msg = bits[start : ]
 
                     msg = msg.to01()
-                    #msg = conversions.type_converter(port, data_type, msg.to01())
+                    msg = conversions.type_converter(header, data_type, msg)
                     messages.append(msg)
-                    headers.append(header)
+                    headers.append(f"{start} {header}")
                 return headers, messages
         
             temp = hex_tokens_to_bitarray(values)
-            print(temp)
+
             headers, converted_values  = extract_values(temp, self.spec_dict, port)
+            headers.append("timestamp")
+            headers.append("Port")
+            converted_values.append(ts_iso)
+            converted_values.append(port)
 
-
-
-            self.parsed_rows.append([ts_iso, port, fresh, values, status])
-            self.converted_rows.append([ts_iso, headers, converted_values])
+            self.converted_rows.append(converted_values)
             updated = True
 
         if updated:
