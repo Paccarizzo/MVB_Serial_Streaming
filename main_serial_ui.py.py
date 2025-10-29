@@ -350,7 +350,8 @@ class SerialTerminalApp(tk.Tk):
             self.converted_rows = self.converted_rows[-40:]
     
         timestamps, headers_list, values_list = zip(*self.converted_rows)
-        if hasattr(self.sheet_converted, "data") and self.sheet_converted.data:
+
+        if hasattr(self.sheet_converted, "data") and not self.sheet_converted.data:
             self.sheet_converted.set_all_cell_sizes_to_text()
             self.sheet_converted.headers(*headers_list)
 
@@ -489,14 +490,19 @@ class SerialTerminalApp(tk.Tk):
                 messages = []
                 headers = []
                 for start, header, msg_len, data_type in info:
-                    msg = bits[start : start + msg_len]
-                    msg = int.from_bytes(msg)
+                    if msg_len > 0:
+                        msg = bits[start : start + msg_len]
+                    else:
+                        msg = bits[start : ]
+
+                    msg = msg.to01()
                     #msg = conversions.type_converter(port, data_type, msg.to01())
                     messages.append(msg)
                     headers.append(header)
                 return headers, messages
         
             temp = hex_tokens_to_bitarray(values)
+            print(temp)
             headers, converted_values  = extract_values(temp, self.spec_dict, port)
 
 
@@ -621,6 +627,11 @@ if __name__ == "__main__":
 
     testing = False
     if testing:
+        parsed = [{'port_dec': 100, 'port_hex': '0x64', 'fresh_ms': 432, 'fresh_hex': '0x01B0', 'values_hex': ['0x00', '0x00', '0x00', '0x00', '0x00', '0x00', '0x00', '0x00', '0x00', '0x01', '0x00', '0x00', '0x00', '0x00', '0x01', '0xB3'], 'timestamp': 1761575785.1976273}]
+        parsed_value = parsed.get("values_hex","")
+        temp = hex_tokens_to_bitarray(parsed_value)
+        print(temp)
+
         app.converted_rows = [["2007-12-24T18:21Z", ["header 1", "header 2","header 3000000000000000000000000"], [5252, True,"some data"]]]
         app._update_table()
         time.sleep(1)
@@ -628,3 +639,16 @@ if __name__ == "__main__":
         app._update_table()
 
     app.mainloop()
+
+
+
+    """
+    Connected...
+    Useful commands:
+        svc -a 0x52 -l ab
+        svd -a
+        pc -S
+        dsg <port Nr>
+        help
+    (Press Ctrl+C to exit)
+    """
